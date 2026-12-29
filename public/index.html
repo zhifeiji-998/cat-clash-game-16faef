@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#fff7e9" />
+    <meta
+      name="description"
+      content="猫猫拳：两只小猫的实时手势对战。哈气、老吴、哦内个内个，三个按键一决高下。"
+    />
+    <title>猫猫拳！双人实时对战</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css?v=cover2" />
+  </head>
+  <body>
+    <div class="paper-noise" aria-hidden="true"></div>
+    <div class="app" id="app">
+      <header class="topbar">
+        <button class="brand" id="brandButton" type="button" aria-label="回到猫窝大厅">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48">
+              <path d="M8 21 7 8l12 7a19 19 0 0 1 10 0l12-7-1 13a17 17 0 1 1-32 0Z" />
+              <path class="brand-face" d="M16 25c2 1 4 1 6 0M26 25c2 1 4 1 6 0M20 32c3 3 5 3 8 0" />
+            </svg>
+          </span>
+          <span class="brand-copy">
+            <strong>猫猫拳！</strong>
+            <small>CAT CLASH</small>
+          </span>
+        </button>
+
+        <div class="topbar-center" id="roomHud" hidden>
+          <span class="live-dot" id="liveDot"></span>
+          <span class="hud-label" id="hudLabel">猫窝</span>
+          <button class="room-code-mini" id="copyCodeButton" type="button" title="复制邀请">
+            <span id="roomCodeMini">----</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="8" y="8" width="11" height="11" rx="2" />
+              <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="icon-button" id="rulesButton" type="button" aria-label="查看玩法" title="玩法">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9.8 9a2.4 2.4 0 1 1 3.5 2.1c-.8.5-1.3 1-1.3 2M12 17.3h.01" />
+            </svg>
+          </button>
+          <button class="icon-button" id="soundButton" type="button" aria-label="关闭声音" title="声音">
+            <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 10v4h4l5 4V6l-5 4H4ZM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" />
+            </svg>
+            <svg class="sound-off" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 10v4h4l5 4V6l-5 4H4ZM16 9l5 6M21 9l-5 6" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="connection-banner" id="connectionBanner" role="status" hidden>
+        <span class="spinner"></span>
+        <span id="connectionText">正在重新连接猫窝…</span>
+        <button id="returnFromOffline" type="button">返回大厅</button>
+      </div>
+
+      <main class="game-shell" id="gameShell" hidden>
+        <section class="arena" aria-label="对战舞台">
+          <div class="arena-pattern" aria-hidden="true"></div>
+          <div class="arena-sun" aria-hidden="true"></div>
+          <div class="arena-cloud cloud-one" aria-hidden="true"></div>
+          <div class="arena-cloud cloud-two" aria-hidden="true"></div>
+          <div class="paw-print paw-one" aria-hidden="true">••<br />•</div>
+          <div class="paw-print paw-two" aria-hidden="true">••<br />•</div>
+
+          <div class="scoreboard">
+            <div class="score-card score-card--you">
+              <div class="score-name-row">
+                <span class="player-tag">你</span>
+                <strong id="yourName">橘猫一号</strong>
+                <span class="online-state" id="yourOnline"><i></i>在线</span>
+              </div>
+              <div class="score-row">
+                <span class="score-number" id="yourScore">100%</span>
+                <div class="score-pips" id="yourPips" aria-label="你的体型"></div>
+              </div>
+            </div>
+
+            <div class="round-medallion">
+              <span>ROUND</span>
+              <strong id="roundNumber">1</strong>
+              <small id="roundTarget">50% 时出局</small>
+            </div>
+
+            <div class="score-card score-card--opponent">
+              <div class="score-name-row">
+                <span class="online-state" id="opponentOnline"><i></i>等待中</span>
+                <strong id="opponentName">等待对手</strong>
+                <span class="player-tag player-tag--opponent" id="opponentTag">对手</span>
+              </div>
+              <div class="score-row score-row--opponent">
+                <div class="score-pips" id="opponentPips" aria-label="对手体型"></div>
+                <span class="score-number" id="opponentScore">100%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="neko-stage" id="nekoStage">
+            <div class="cat-side cat-side--you" id="yourCatSide" data-action="">
+              <div class="speech-bubble speech-bubble--you" id="yourSpeech" aria-hidden="true"></div>
+              <div class="action-burst action-burst--you" aria-hidden="true">
+                <i></i><i></i><i></i><i></i><i></i>
+              </div>
+              <div class="cat-scale" id="yourCatScale">
+                <div class="cat-rig">
+                  <div class="cat-art-mount" data-cat-art="orange"></div>
+                </div>
+              </div>
+              <div class="cat-shadow" aria-hidden="true"></div>
+              <div class="ready-badge ready-badge--you" id="yourReady">已锁定</div>
+            </div>
+
+            <div class="clash-spark" aria-hidden="true">
+              <svg viewBox="0 0 120 120">
+                <path d="m60 3 9 25 22-18-8 28 29-2-23 17 24 16-29-1 9 28-23-19-9 26-8-26-23 19 8-28-29 1 24-16-23-17 29 2-8-28 22 18Z" />
+                <circle cx="60" cy="60" r="20" />
+              </svg>
+            </div>
+
+            <div class="cat-side cat-side--opponent" id="opponentCatSide" data-action="">
+              <div class="speech-bubble speech-bubble--opponent" id="opponentSpeech" aria-hidden="true"></div>
+              <div class="action-burst action-burst--opponent" aria-hidden="true">
+                <i></i><i></i><i></i><i></i><i></i>
+              </div>
+              <div class="cat-scale" id="opponentCatScale">
+                <div class="cat-rig">
+                  <div class="cat-art-mount" data-cat-art="gray"></div>
+                </div>
+              </div>
+              <div class="cat-shadow" aria-hidden="true"></div>
+              <div class="ready-badge ready-badge--opponent" id="opponentReady">已锁定</div>
+            </div>
+          </div>
+
+          <div class="round-banner" id="roundBanner" aria-live="polite">
+            <span class="banner-kicker" id="bannerKicker">准备开战</span>
+            <strong id="bannerTitle">等待另一只猫…</strong>
+            <small id="bannerDetail">输入同一个邀请码就能坐进对面</small>
+            <div class="banner-timer" id="bannerTimer" hidden><i id="bannerTimerFill"></i></div>
+          </div>
+
+          <div class="waiting-panel" id="waitingPanel" hidden>
+            <div class="waiting-decoration" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <span class="eyebrow">猫窝已开好</span>
+            <h2>把这个邀请码告诉另一只猫</h2>
+            <button class="invite-code-large" id="inviteCodeLarge" type="button" aria-label="复制邀请码">
+              <span class="invite-code-char">A</span>
+              <span class="invite-code-char">B</span>
+              <span class="invite-code-char">C</span>
+              <span class="invite-code-char">D</span>
+            </button>
+            <p id="waitingHelp">让对方连接同一个 WiFi 或热点，打开游戏后输入邀请码。</p>
+            <div class="waiting-actions">
+              <button class="primary-button primary-button--small" id="copyInviteButton" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="8" y="8" width="11" height="11" rx="2" />
+                  <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+                </svg>
+                复制邀请链接
+              </button>
+              <span class="waiting-url" id="waitingUrl"></span>
+            </div>
+            <button class="text-button" id="cancelRoomButton" type="button">换个猫窝</button>
+          </div>
+
+          <div class="result-overlay" id="resultOverlay" hidden>
+            <div class="result-card">
+              <div class="result-crown" aria-hidden="true">
+                <svg viewBox="0 0 100 70">
+                  <path d="m8 22 23 20L50 6l19 36 23-20-9 40H17Z" />
+                  <path d="M18 55h64v11H18z" />
+                  <circle cx="50" cy="45" r="5" />
+                </svg>
+              </div>
+              <span class="eyebrow" id="resultEyebrow">本场结束</span>
+              <h2 id="resultTitle">你赢啦！</h2>
+              <p id="resultDetail">三招之内，尽显猫猫威风。</p>
+              <div class="final-score">
+                <div>
+                  <small id="finalYourName">橘猫一号</small>
+                  <strong id="finalYourScore">150%</strong>
+                </div>
+                <span>:</span>
+                <div>
+                  <strong id="finalOpponentScore">50%</strong>
+                  <small id="finalOpponentName">奶牛二号</small>
+                </div>
+              </div>
+              <div class="result-actions">
+                <button class="primary-button" id="rematchButton" type="button">
+                  <span>再来一局</span>
+                  <i class="button-spinner" aria-hidden="true"></i>
+                </button>
+                <button class="secondary-button" id="leaveResultButton" type="button">退出猫窝</button>
+              </div>
+              <small class="rematch-status" id="rematchStatus">双方都点“再来一局”后重新开打</small>
+            </div>
+          </div>
+
+          <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+        </section>
+
+        <section class="control-dock" aria-label="出招控制台">
+          <div class="rule-strip" aria-label="招式克制关系">
+            <span class="rule-strip-title">克制链</span>
+            <div class="rule-pill rule-pill--hiss">
+              <b>哈气</b><i>✂</i>
+            </div>
+            <span class="rule-beats">克制</span>
+            <div class="rule-pill rule-pill--laowu">
+              <b>老吴</b><i>▤</i>
+            </div>
+            <span class="rule-beats">克制</span>
+            <div class="rule-pill rule-pill--oneige">
+              <b>哦内个内个</b><i>●</i>
+            </div>
+            <span class="rule-beats">克制</span>
+            <div class="rule-pill rule-pill--hiss">
+              <b>哈气</b><i>✂</i>
+            </div>
+          </div>
+
+          <div class="action-deck" id="actionDeck">
+            <button class="action-button action-button--hiss" type="button" data-action="hiss">
+              <kbd>1</kbd>
+              <span class="action-seal">哈</span>
+              <span class="action-copy">
+                <strong>哈气</strong>
+                <small>剪刀 · 张开嘴伸爪</small>
+              </span>
+              <span class="action-arrow" aria-hidden="true">›</span>
+            </button>
+            <button class="action-button action-button--laowu" type="button" data-action="laowu">
+              <kbd>2</kbd>
+              <span class="action-seal">吴</span>
+              <span class="action-copy">
+                <strong>老吴</strong>
+                <small>布 · 拱起腰大喊</small>
+              </span>
+              <span class="action-arrow" aria-hidden="true">›</span>
+            </button>
+            <button class="action-button action-button--oneige" type="button" data-action="oneige">
+              <kbd>3</kbd>
+              <span class="action-seal">内</span>
+              <span class="action-copy">
+                <strong>哦内个内个</strong>
+                <small>石头 · 歪着脑袋念</small>
+              </span>
+              <span class="action-arrow" aria-hidden="true">›</span>
+            </button>
+          </div>
+          <p class="control-hint" id="controlHint">选择一个招式，对方看不到，直到双方都锁定。</p>
+        </section>
+      </main>
+
+      <section class="lobby" id="lobby" aria-label="进入猫窝">
+        <div class="lobby-card">
+          <div class="lobby-visual" aria-hidden="true">
+            <div class="lobby-cat lobby-cat--one">
+              <div class="cat-art-mount" data-cat-art="orange"></div>
+            </div>
+            <div class="lobby-versus">吴一把</div>
+            <div class="lobby-cat lobby-cat--two">
+              <div class="cat-art-mount" data-cat-art="gray"></div>
+            </div>
+            <span class="floating-word floating-word--one">哈！</span>
+            <span class="floating-word floating-word--two">老吴～</span>
+            <span class="floating-word floating-word--three">哦内个内个</span>
+          </div>
+
+          <div class="lobby-content">
+            <span class="eyebrow">两只猫 · 三个招 · 一个 WiFi</span>
+            <h1>猫猫拳<span>！</span></h1>
+            <p class="lobby-lead">
+              叫上朋友创建猫窝实时对战，也可以直接挑战随机出手的电脑猫猫。
+            </p>
+
+            <label class="field-label" for="playerName">给自己起个猫名 <span>选填</span></label>
+            <div class="text-field">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5.5 20a6.5 6.5 0 0 1 13 0M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
+              </svg>
+              <input id="playerName" type="text" maxlength="8" autocomplete="nickname" placeholder="橘猫一号" />
+              <span id="nameCount">0/8</span>
+            </div>
+
+            <button class="create-button" id="createRoomButton" type="button">
+              <span class="create-button-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M4 11.5 12 5l8 6.5V20h-5v-5H9v5H4v-8.5Z" />
+                </svg>
+              </span>
+              <span>
+                <strong>创建猫窝</strong>
+                <small>拿一个邀请码，等朋友进来</small>
+              </span>
+              <i class="button-spinner" aria-hidden="true"></i>
+            </button>
+
+            <button class="ai-button" id="aiButton" type="button">
+              <span class="ai-button-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="m5 9 1-5 4 3a8 8 0 0 1 4 0l4-3 1 5a7 7 0 1 1-14 0Z" />
+                  <path d="M8.5 11h1M14.5 11h1M9.5 15c1.5 1.5 3.5 1.5 5 0" />
+                  <path class="ai-spark" d="m20 3 .6 1.8L22 5.5l-1.4.6L20 8l-.6-1.9-1.4-.6 1.4-.7Z" />
+                </svg>
+              </span>
+              <span class="ai-button-copy">
+                <strong>单人挑战电脑</strong>
+                <small>电脑猫猫会随机随时出招</small>
+              </span>
+              <span class="ai-button-arrow" aria-hidden="true">→</span>
+              <i class="button-spinner" aria-hidden="true"></i>
+            </button>
+
+            <div class="or-divider"><span>或者，已经有邀请码</span></div>
+
+            <div class="join-row" id="joinRow">
+              <div class="code-field">
+                <label for="inviteCodeInput">邀请码</label>
+                <input
+                  id="inviteCodeInput"
+                  type="text"
+                  maxlength="4"
+                  autocomplete="off"
+                  autocapitalize="characters"
+                  spellcheck="false"
+                  inputmode="text"
+                  placeholder="ABCD"
+                  aria-describedby="lobbyError"
+                />
+              </div>
+              <button class="join-button" id="joinRoomButton" type="button">
+                <span>加入对战</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+                <i class="button-spinner" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            <p class="form-error" id="lobbyError" role="alert" aria-live="polite"></p>
+
+            <div class="lobby-rules">
+              <div>
+                <span class="mini-seal mini-seal--hiss">哈</span>
+                <p><strong>哈气</strong><small>剪刀</small></p>
+              </div>
+              <i>›</i>
+              <div>
+                <span class="mini-seal mini-seal--laowu">吴</span>
+                <p><strong>老吴</strong><small>布</small></p>
+              </div>
+              <i>›</i>
+              <div>
+                <span class="mini-seal mini-seal--oneige">内</span>
+                <p><strong>哦内个内个</strong><small>石头</small></p>
+              </div>
+              <i>↺</i>
+            </div>
+            <p class="lan-note" id="networkNote">
+              <span></span>
+              <b id="networkNoteText">两台设备连接同一个 WiFi 或热点，即可低延迟实时对战</b>
+            </p>
+          </div>
+        </div>
+        <p class="lobby-footer">赢一局 +10% · 输一局 −10% · 50% 出局</p>
+      </section>
+    </div>
+
+    <div class="modal-layer" id="rulesModal" hidden>
+      <div class="modal-backdrop" data-close-modal="rulesModal"></div>
+      <section class="rules-card" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+        <button class="modal-close" type="button" data-close-modal="rulesModal" aria-label="关闭">×</button>
+        <span class="eyebrow">三十秒学会</span>
+        <h2 id="rulesTitle">猫猫拳怎么打？</h2>
+        <div class="tutorial-list">
+          <article class="tutorial-item tutorial-item--hiss">
+            <span class="tutorial-number">01</span>
+            <div class="tutorial-demo">
+              <span class="demo-seal">哈</span>
+              <span class="demo-slash">///</span>
+            </div>
+            <div>
+              <h3>哈气 <small>＝ 剪刀</small></h3>
+              <p>小猫张嘴“哈”一声，猛地伸爪。它剪开“老吴”。</p>
+            </div>
+          </article>
+          <article class="tutorial-item tutorial-item--laowu">
+            <span class="tutorial-number">02</span>
+            <div class="tutorial-demo">
+              <span class="demo-arch">⌒</span>
+              <span class="demo-seal">老吴</span>
+            </div>
+            <div>
+              <h3>老吴 <small>＝ 布</small></h3>
+              <p>小猫拱起腰，中气十足地喊“老吴”。它包住“哦内个内个”。</p>
+            </div>
+          </article>
+          <article class="tutorial-item tutorial-item--oneige">
+            <span class="tutorial-number">03</span>
+            <div class="tutorial-demo">
+              <span class="demo-tilt">?</span>
+              <span class="demo-seal">内</span>
+            </div>
+            <div>
+              <h3>哦内个内个 <small>＝ 石头</small></h3>
+              <p>小猫歪着脑袋念出“哦内个内个”。它稳稳砸赢“哈气”。</p>
+            </div>
+          </article>
+        </div>
+        <div class="tutorial-tip">
+          <strong>同时锁定，不能偷看</strong>
+          <p>赢一局自身体型 +10%、对手 −10%；平局不变。任意一方缩到 50% 时，对方赢下整场。</p>
+        </div>
+        <button class="primary-button" type="button" data-close-modal="rulesModal">明白啦，开打！</button>
+      </section>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="/app.js?v=cover2" defer></script>
+  </body>
+</html>
